@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101a16" />
+  <title>LeafCare AI — Plant health, made clearer</title>
+
+  <!-- Google Fonts: DM Sans & Manrope -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- =====================================================================
+         Sidebar Navigation
+         ===================================================================== -->
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#home" aria-label="LeafCare home">
+        <span class="brand-mark"><i data-lucide="sprout"></i></span>
+        <span class="brand-copy">
+          <strong>leafcare<span>AI</span></strong>
+          <small>PLANT HEALTH STUDIO</small>
+        </span>
+      </a>
+
+      <!-- Workspace Links -->
+      <div class="side-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="nav-link active" href="#home" data-view="home">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Overview</span>
+        </a>
+        <a class="nav-link" href="#analyzer" data-view="analyzer">
+          <i data-lucide="scan-search"></i>
+          <span>Leaf analyzer</span>
+          <span class="nav-dot"></span>
+        </a>
+        <a class="nav-link" href="#history" data-view="history">
+          <i data-lucide="history"></i>
+          <span>Scan history</span>
+        </a>
+      </nav>
+
+      <!-- Resource Links -->
+      <div class="side-label resources-label">DISCOVER</div>
+      <nav class="side-nav">
+        <a class="nav-link" href="#guide" data-view="guide">
+          <i data-lucide="book-open"></i>
+          <span>Plant care guide</span>
+        </a>
+        <a class="nav-link" href="#about" data-view="about">
+          <i data-lucide="info"></i>
+          <span>About this project</span>
+        </a>
+      </nav>
+
+      <!-- Sidebar Tip Card & Theme Profile Footer -->
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip">
+          <div class="tip-icon"><i data-lucide="leaf"></i></div>
+          <strong>A little care goes a long way.</strong>
+          <p>Healthy plants start with noticing the little things.</p>
+        </div>
+
+        <div class="profile-row">
+          <div class="avatar">LC</div>
+          <div>
+            <strong>LeafCare workspace</strong>
+            <small>Student project prototype</small>
+          </div>
+          <button class="icon-btn tiny" id="sidebarTheme" title="Toggle theme" aria-label="Toggle theme">
+            <i data-lucide="sun-moon"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =====================================================================
+         Main Workspace Area
+         ===================================================================== -->
+    <main class="main-area">
+
+      <!-- Sticky Topbar -->
+      <header class="topbar">
+        <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Open menu">
+          <i data-lucide="menu"></i>
+        </button>
+
+        <div class="breadcrumb">
+          <span>Workspace</span>
+          <i data-lucide="chevron-right"></i>
+          <strong id="crumbCurrent">Overview</strong>
+        </div>
+
+        <div class="top-actions">
+          <span class="prototype-pill"><span></span> PROTOTYPE MODE</span>
+          <button class="icon-btn" id="themeBtn" title="Switch theme" aria-label="Switch theme">
+            <i data-lucide="sun"></i>
+          </button>
+          <button class="help-btn" id="helpBtn">
+            <i data-lucide="circle-help"></i>
+            <span>Help</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ===================================================================
+           View 1: Overview / Dashboard
+           =================================================================== -->
+      <section class="page active-page" id="homePage" data-page="home">
+        <div class="welcome-row">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PLANT HEALTH COMPANION</div>
+            <h1>Good things grow<br class="mobile-break"> with <em>care.</em></h1>
+            <p class="intro">A clearer way to check in on your plants. Start with a leaf, and let’s take a closer look.</p>
+          </div>
+          <div class="date-chip">
+            <i data-lucide="calendar-days"></i>
+            <span id="todayDate"></span>
+          </div>
+        </div>
+
+        <!-- Hero Banner Card -->
+        <div class="hero-card">
+          <div class="hero-content">
+            <div class="hero-tag"><i data-lucide="sparkles"></i> A FRESH PERSPECTIVE ON PLANT CARE</div>
+            <h2>Every leaf has<br> a story to tell.</h2>
+            <p>Capture a leaf, explore its condition, and learn what might help it thrive.</p>
+            <button class="primary-btn" data-go="analyzer">
+              Analyze a leaf <i data-lucide="arrow-up-right"></i>
+            </button>
+            <div class="hero-foot">
+              <span><i data-lucide="shield-check"></i> Image stays on this device in this demo</span>
+              <span><i data-lucide="leaf"></i> Made for curious growers</span>
+            </div>
+          </div>
+
+          <!-- Decorative Leaf Illustration -->
+          <div class="hero-art" aria-hidden="true">
+            <div class="art-orbit orbit-one"></div>
+            <div class="art-orbit orbit-two"></div>
+            <div class="art-glow"></div>
+            <div class="art-leaf leaf-a"><i data-lucide="leaf"></i></div>
+            <div class="art-leaf leaf-b"><i data-lucide="leaf"></i></div>
+            <div class="art-leaf leaf-c"><i data-lucide="leaf"></i></div>
+            <div class="art-spark spark-a">✳</div>
+            <div class="art-spark spark-b">✧</div>
+            <div class="art-stem"></div>
+          </div>
+        </div>
+
+        <!-- Activity Summary Metrics -->
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">YOUR WORKSPACE</div>
+            <h2 class="section-title">At a glance</h2>
+          </div>
+          <span class="muted-note">Your recent activity</span>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-icon green"><i data-lucide="scan-line"></i></div>
+            <div class="stat-label">Total scans</div>
+            <div class="stat-value" id="totalScans">0</div>
+            <div class="stat-foot">Saved in this browser</div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon mint"><i data-lucide="heart-pulse"></i></div>
+            <div class="stat-label">Healthy leaves</div>
+            <div class="stat-value" id="healthyScans">0</div>
+            <div class="stat-foot">Based on demo results</div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon amber"><i data-lucide="alert-circle"></i></div>
+            <div class="stat-label">Needs attention</div>
+            <div class="stat-value" id="attentionScans">0</div>
+            <div class="stat-foot">Based on demo results</div>
+          </article>
+        </div>
+
+        <!-- Recent Scans & Quick Start Panels -->
+        <div class="lower-grid">
+          <section class="panel recent-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Recent scans</h3>
+                <p>Your latest leaf check-ins</p>
+              </div>
+              <button class="text-btn" data-go="history">
+                View all <i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+
+            <div id="recentList" class="recent-list">
+              <div class="empty-state compact">
+                <div class="empty-icon"><i data-lucide="images"></i></div>
+                <strong>No scans yet</strong>
+                <p>Your analyzed leaves will show up here.</p>
+                <button class="text-btn" data-go="analyzer">
+                  Start your first scan <i data-lucide="arrow-right"></i>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel quick-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Quick start</h3>
+                <p>Three simple steps</p>
+              </div>
+              <span class="quick-spark"><i data-lucide="zap"></i></span>
+            </div>
+
+            <div class="step-list">
+              <div class="quick-step">
+                <span>01</span>
+                <div>
+                  <strong>Choose a leaf</strong>
+                  <p>Use your camera or upload a clear photo.</p>
+                </div>
+                <i data-lucide="image-plus"></i>
+              </div>
+
+              <div class="quick-step">
+                <span>02</span>
+                <div>
+                  <strong>Run an analysis</strong>
+                  <p>Review the sample result and confidence.</p>
+                </div>
+                <i data-lucide="scan-search"></i>
+              </div>
+
+              <div class="quick-step">
+                <span>03</span>
+                <div>
+                  <strong>Learn and care</strong>
+                  <p>Explore useful plant-care information.</p>
+                </div>
+                <i data-lucide="sprout"></i>
+              </div>
+            </div>
+
+            <button class="secondary-btn full-btn" data-go="guide">
+              Explore plant care guide <i data-lucide="arrow-up-right"></i>
+            </button>
+          </section>
+        </div>
+
+        <!-- Prototype Disclaimer -->
+        <div class="disclaimer">
+          <i data-lucide="info"></i>
+          <p><strong>Prototype notice:</strong> LeafCare AI currently uses illustrative demo predictions. It is not a trained diagnostic model and should not be used to make real plant-treatment decisions.</p>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           View 2: Leaf Analyzer
+           =================================================================== -->
+      <section class="page" id="analyzerPage" data-page="analyzer">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> IMAGE-BASED CHECK</div>
+            <h1>Leaf <em>analyzer.</em></h1>
+            <p class="intro">Add a clear photo of a single leaf to explore a sample health analysis.</p>
+          </div>
+          <div class="heading-icon"><i data-lucide="scan-search"></i></div>
+        </div>
+
+        <div class="analyzer-layout">
+          <!-- Step 01: Image Upload & Camera Input -->
+          <section class="panel upload-panel">
+            <div class="panel-heading">
+              <div>
+                <h3>Upload leaf image</h3>
+                <p>Choose a photo or use your device camera</p>
+              </div>
+              <span class="step-badge">STEP 01</span>
+            </div>
+
+            <!-- Drag-and-Drop & Preview Area -->
+            <div class="drop-zone" id="dropZone">
+              <input type="file" id="fileInput" accept="image/*" hidden>
+
+              <div class="upload-placeholder" id="uploadPlaceholder">
+                <div class="upload-icon"><i data-lucide="image-up"></i></div>
+                <strong>Drop your leaf photo here</strong>
+                <p>or browse files from your device</p>
+                <button class="secondary-btn" id="browseBtn">
+                  <i data-lucide="folder-open"></i> Choose an image
+                </button>
+                <span class="file-hint">JPG, PNG or WEBP · Up to 12 MB</span>
+              </div>
+
+              <div class="preview-wrap" id="previewWrap" hidden>
+                <img id="imagePreview" alt="Selected leaf preview">
+                <div class="preview-overlay">
+                  <span class="preview-tag"><i data-lucide="check-circle-2"></i> Image ready</span>
+                  <button class="icon-btn remove-image" id="removeImage" aria-label="Remove image" title="Remove image">
+                    <i data-lucide="x"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Camera & Gallery Triggers -->
+            <div class="upload-actions">
+              <button class="secondary-btn" id="cameraBtn">
+                <i data-lucide="camera"></i> Open camera
+              </button>
+              <span class="or-label">OR</span>
+              <button class="text-btn" id="galleryBtn">Choose from gallery</button>
+            </div>
+
+            <!-- Live Camera Feed Container -->
+            <div class="camera-wrap" id="cameraWrap" hidden>
+              <video id="cameraVideo" autoplay playsinline></video>
+              <div class="camera-controls">
+                <button class="secondary-btn" id="captureBtn">
+                  <i data-lucide="aperture"></i> Capture photo
+                </button>
+                <button class="icon-btn" id="closeCamera" aria-label="Close camera">
+                  <i data-lucide="x"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Photo Quality Tips -->
+            <div class="image-tips">
+              <div class="tips-title"><i data-lucide="lightbulb"></i> Tips for a useful photo</div>
+              <div class="tips-grid">
+                <span><i data-lucide="sun"></i> Use natural light</span>
+                <span><i data-lucide="focus"></i> Keep the leaf in focus</span>
+                <span><i data-lucide="scan"></i> Show the whole leaf</span>
+              </div>
+            </div>
+
+            <!-- Submit Analysis Action -->
+            <button class="primary-btn analyze-btn" id="analyzeBtn" disabled>
+              <i data-lucide="scan-search"></i> Analyze leaf <i data-lucide="arrow-right"></i>
+            </button>
+            <p class="local-note">
+              <i data-lucide="lock-keyhole"></i> Demo mode: your selected image is processed locally in this browser.
+            </p>
+          </section>
+
+          <!-- Step 02: Analysis Output Report -->
+          <section class="panel result-panel" id="resultPanel">
+            <div class="panel-heading">
+              <div>
+                <h3>Analysis report</h3>
+                <p>Your leaf's results will appear here</p>
+              </div>
+              <span class="step-badge">STEP 02</span>
+            </div>
+
+            <!-- Empty Placeholder Before Analysis -->
+            <div class="result-empty" id="resultEmpty">
+              <div class="result-illustration">
+                <div class="result-ring"><i data-lucide="leaf"></i></div>
+                <span class="float-dot dot-1"></span>
+                <span class="float-dot dot-2"></span>
+                <span class="float-dot dot-3"></span>
+              </div>
+              <strong>Ready when you are</strong>
+              <p>Upload or capture a leaf photo, then select <b>Analyze leaf</b> to see a demonstration report.</p>
+              <div class="result-placeholder-lines">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+
+            <!-- Dynamic Result Content Populated by script.js -->
+            <div class="result-content" id="resultContent" hidden></div>
+          </section>
+        </div>
+
+        <div class="disclaimer">
+          <i data-lucide="alert-triangle"></i>
+          <p><strong>Important:</strong> Results in this prototype are randomly generated examples, not real image recognition. A trained and validated machine-learning model must be integrated before real-world use.</p>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           View 3: Scan History
+           =================================================================== -->
+      <section class="page" id="historyPage" data-page="history">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> YOUR ACTIVITY</div>
+            <h1>Scan <em>history.</em></h1>
+            <p class="intro">A little record of the leaves you've checked.</p>
+          </div>
+          <div class="heading-icon"><i data-lucide="history"></i></div>
+        </div>
+
+        <div class="panel history-panel">
+          <!-- Search, Filter & Clear Controls -->
+          <div class="history-toolbar">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input id="historySearch" type="search" placeholder="Search scans...">
+            </div>
+
+            <select id="historyFilter" aria-label="Filter scans">
+              <option value="all">All results</option>
+              <option value="healthy">Healthy</option>
+              <option value="attention">Needs attention</option>
+            </select>
+
+            <button class="secondary-btn clear-history" id="clearHistory">
+              <i data-lucide="trash-2"></i> Clear history
+            </button>
+          </div>
+
+          <!-- Dynamic History Items List -->
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           View 4: Plant Care Guide
+           =================================================================== -->
+      <section class="page" id="guidePage" data-page="guide">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> GROW WITH CONFIDENCE</div>
+            <h1>Plant care <em>notes.</em></h1>
+            <p class="intro">A few practical habits that help many common house and garden plants.</p>
+          </div>
+          <div class="heading-icon"><i data-lucide="book-open"></i></div>
+        </div>
+
+        <div class="guide-grid">
+          <article class="guide-card">
+            <div class="guide-icon"><i data-lucide="droplets"></i></div>
+            <span class="guide-kicker">01 · WATER</span>
+            <h3>Water with intention</h3>
+            <p>Check the soil before watering. Many plants prefer the top layer to dry slightly between watering, but needs vary by species.</p>
+          </article>
+
+          <article class="guide-card">
+            <div class="guide-icon"><i data-lucide="sun"></i></div>
+            <span class="guide-kicker">02 · LIGHT</span>
+            <h3>Find the right light</h3>
+            <p>Notice how much direct and indirect light your plant receives. Sudden changes in light can stress some plants.</p>
+          </article>
+
+          <article class="guide-card">
+            <div class="guide-icon"><i data-lucide="wind"></i></div>
+            <span class="guide-kicker">03 · AIRFLOW</span>
+            <h3>Give leaves room</h3>
+            <p>Good airflow can help foliage dry and may reduce conditions that favour some fungal diseases.</p>
+          </article>
+
+          <article class="guide-card">
+            <div class="guide-icon"><i data-lucide="scan-eye"></i></div>
+            <span class="guide-kicker">04 · OBSERVE</span>
+            <h3>Look a little closer</h3>
+            <p>Check both sides of leaves for spots, webbing, insects, unusual colour changes or new growth patterns.</p>
+          </article>
+
+          <article class="guide-card">
+            <div class="guide-icon"><i data-lucide="sprout"></i></div>
+            <span class="guide-kicker">05 · SOIL</span>
+            <h3>Know your soil</h3>
+            <p>Use a pot and growing medium suited to the plant. Drainage matters: roots sitting in water can become damaged.</p>
+          </article>
+
+          <article class="guide-card">
+            <div class="guide-icon"><i data-lucide="clipboard-check"></i></div>
+            <span class="guide-kicker">06 · CONSISTENCY</span>
+            <h3>Track small changes</h3>
+            <p>Take photos over time and note changes in watering, light and growth. Patterns can be more useful than one snapshot.</p>
+          </article>
+        </div>
+
+        <div class="disclaimer">
+          <i data-lucide="info"></i>
+          <p>These are general tips, not species-specific instructions. Check reliable guidance for the particular plant you are growing.</p>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           View 5: About Project & Roadmap
+           =================================================================== -->
+      <section class="page" id="aboutPage" data-page="about">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> THE IDEA</div>
+            <h1>About <em>LeafCare.</em></h1>
+            <p class="intro">A student project exploring how accessible web technology could support everyday plant care.</p>
+          </div>
+          <div class="heading-icon"><i data-lucide="sprout"></i></div>
+        </div>
+
+        <div class="about-layout">
+          <div class="panel about-main">
+            <div class="about-mark"><i data-lucide="leaf"></i></div>
+            <h2>Making plant health<br><em>easier to explore.</em></h2>
+            <p>LeafCare AI is a prototype concept for a browser-based plant health assistant. The intended experience is simple: capture or upload a leaf photograph, run an image-classification model, and present possible conditions alongside helpful educational information.</p>
+            <p>This current build demonstrates the interface and interaction flow. It does not contain a trained AI model, and its sample analysis is not a diagnosis.</p>
+            <div class="about-tags">
+              <span>HTML</span>
+              <span>CSS</span>
+              <span>JavaScript</span>
+              <span>Future: TensorFlow.js</span>
+            </div>
+          </div>
+
+          <div class="panel about-side">
+            <h3>Project roadmap</h3>
+            <div class="roadmap">
+              <div class="roadmap-item done">
+                <span><i data-lucide="check"></i></span>
+                <div>
+                  <strong>Interface prototype</strong>
+                  <small>Current version</small>
+                </div>
+              </div>
+
+              <div class="roadmap-item">
+                <span>2</span>
+                <div>
+                  <strong>Model integration</strong>
+                  <small>Connect a trained classifier</small>
+                </div>
+              </div>
+
+              <div class="roadmap-item">
+                <span>3</span>
+                <div>
+                  <strong>Real-world testing</strong>
+                  <small>Evaluate with phone photographs</small>
+                </div>
+              </div>
+
+              <div class="roadmap-item">
+                <span>4</span>
+                <div>
+                  <strong>Care recommendations</strong>
+                  <small>Add verified plant-health content</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           Footer
+           =================================================================== -->
+      <footer class="footer">
+        <a class="footer-brand" href="#home"><i data-lucide="sprout"></i> leafcare<span>AI</span></a>
+        <span>Grow curious. Care thoughtfully.</span>
+        <span>Student prototype · 2026</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       Toast Notification & Help Modal
+       ======================================================================= -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <i data-lucide="check-circle-2"></i>
+    <span id="toastText">Done</span>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="icon-btn modal-close" id="modalClose" aria-label="Close dialog">
+        <i data-lucide="x"></i>
+      </button>
+      <div class="modal-icon"><i data-lucide="leaf"></i></div>
+      <h2 id="modalTitle">A note about this prototype</h2>
+      <p id="modalText">LeafCare AI is currently a front-end prototype. The analysis results are illustrative and are not generated by a trained AI model.</p>
+      <button class="primary-btn full-btn" id="modalOk">Got it</button>
+    </div>
+  </div>
+
+  <!-- Main Application Script -->
+  <script src="script.js"></script>
+</body>
+</html>
