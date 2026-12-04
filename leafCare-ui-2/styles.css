@@ -898,3 +898,58 @@ body[data-state="result"] .p-result {
   color: var(--muted);
   margin-top: 12px;
 }
+
+/* ==============================
+   PLANT HEALTH / DISEASE RESULTS
+   ============================== */
+
+.health-result {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.health-result[hidden] {
+  display: none;
+}
+
+.health-result-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.health-result-top h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+#diseaseStatus {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#diseaseDetail {
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-line;
+  margin: 0 0 10px;
+}
+
+#diseaseConfidence {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 10px 0;
+}
+
+.health-note {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 14px 0 0;
+}

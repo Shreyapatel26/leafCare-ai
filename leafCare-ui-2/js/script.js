@@ -48,6 +48,115 @@ async function analyzeLeaf(blob) {
   return data;
 }
 
+// Send the same leaf image for disease identification.
+async function analyzeDisease(blob) {
+  const base64Image = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const base64 = String(reader.result).split(",")[1];
+      resolve(base64);
+    };
+
+    reader.onerror = () => {
+      reject(new Error("Could not read the leaf image."));
+    };
+
+    reader.readAsDataURL(blob);
+  });
+
+  const response = await fetch(
+    "/.netlify/functions/identify-disease",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        image: base64Image,
+        mimeType: blob.type || "image/jpeg",
+        fileName: blob.name || "leaf.jpg"
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || "Disease identification failed."
+    );
+  }
+
+  return data;
+}
+
+// Display the disease identification result.
+function showDiseaseResult(result) {
+  const section = $("diseaseResult");
+  const status = $("diseaseStatus");
+  const detail = $("diseaseDetail");
+  const confidence = $("diseaseConfidence");
+
+  section.hidden = false;
+
+  const matches = Array.isArray(result.results)
+    ? result.results
+    : [];
+
+  // No supported disease match was returned.
+  if (matches.length === 0) {
+    status.textContent = "No disease match found";
+
+    detail.textContent =
+      "The AI could not identify a supported disease or pest in this image.";
+
+    confidence.textContent = "";
+
+    return;
+  }
+
+  // Show the strongest disease match first.
+  const topMatch = matches[0];
+
+  status.textContent = "Possible issue detected";
+
+  const possibleMatches = matches
+    .slice(0, 3)
+    .map((item, index) => {
+      const name =
+        item.description || item.name || "Unknown condition";
+
+      return `${index + 1}. ${name}`;
+    });
+
+  detail.textContent = possibleMatches.join("\n");
+
+  if (typeof topMatch.score === "number") {
+    confidence.textContent =
+      "Top match score: " +
+      (topMatch.score * 100).toFixed(1) +
+      "%";
+  } else {
+    confidence.textContent = "";
+  }
+}
+
+
+// Display an error without incorrectly declaring the plant healthy.
+function showDiseaseUnavailable(errorMessage) {
+  const section = $("diseaseResult");
+
+  section.hidden = false;
+
+  $("diseaseStatus").textContent = "Health check unavailable";
+
+  $("diseaseDetail").textContent =
+    errorMessage ||
+    "The disease analysis could not be completed. Please try again.";
+
+  $("diseaseConfidence").textContent = "";
+}
 
 /* ============================================================================
    DOM ELEMENTS & APPLICATION STATE
@@ -156,6 +265,7 @@ function capturePhoto() {
    IMAGE ANALYSIS FLOW
    ============================================================================ */
 
+
 async function handleImage(blob) {
   if (!blob) return;
 
@@ -164,6 +274,9 @@ async function handleImage(blob) {
 
   currentURL = URL.createObjectURL(blob);
   preview.src = currentURL;
+
+  // Hide the previous disease result when starting a new scan.
+  $("diseaseResult").hidden = true;
 
   setState('analyzing');
   cycleStatus();
@@ -188,8 +301,7 @@ async function handleImage(blob) {
       return;
     }
 
-
-    // STEP 3: Run actual AI analysis.
+    // STEP 2: Identify the plant species.
     setState('analyzing');
     cycleStatus();
 
@@ -197,6 +309,30 @@ async function handleImage(blob) {
 
     clearInterval(statusTimer);
     showResult(result);
+
+    // STEP 3: Check for possible plant diseases.
+    setState('analyzing');
+    cycleStatus();
+
+    try {
+      const diseaseResult = await analyzeDisease(blob);
+
+      clearInterval(statusTimer);
+      showDiseaseResult(diseaseResult);
+
+    } catch (error) {
+      clearInterval(statusTimer);
+
+      console.error("Disease analysis error:", error);
+
+      showDiseaseUnavailable(
+        error.message || "Disease analysis could not be completed."
+      );
+    }
+
+    // Keep the plant identification result visible.
+    setState('result');
+
   } catch (err) {
     clearInterval(statusTimer);
 
@@ -206,6 +342,7 @@ async function handleImage(blob) {
     reset();
   }
 }
+
 
 
 function cycleStatus() {
@@ -271,11 +408,14 @@ function showResult(result) {
   setState("result");
 }
 
-
+// This prevents an old disease result from remaining visible when someone starts another scan
 function reset() {
   stopCamera();
   fileInput.value = '';
   $('confBar').style.width = '0';
+
+  $("diseaseResult").hidden = true;
+
   setState('idle');
 }
 
