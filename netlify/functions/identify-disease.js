@@ -73,7 +73,7 @@ exports.handler = async (event) => {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-                    error: `Pl@ntNet returned HTTP ${response.status}.`,
+                    error: `Pl@ntNet returned HTTP ${response.status}: ${responseText}`,
                     plantNetStatus: response.status,
                     plantNetResponse: responseText
                 })
