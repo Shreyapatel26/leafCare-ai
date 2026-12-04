@@ -3,17 +3,51 @@
    Input : image Blob (JPEG/PNG from camera or gallery)
    Output: { healthy: boolean, label: string, confidence: number (0-100), details: string }
    ============================================================================ */
-async function analyzeLeaf(blob) {
-  // UI preview only. Replace this block with the real Pl@ntNet backend call.
-  await new Promise(resolve => setTimeout(resolve, 900));
 
-  return {
-    healthy: true,
-    label: 'Preview mode — AI not connected',
-    confidence: 0,
-    details: 'This is a design preview, not a real identification or disease diagnosis. Connect the Pl@ntNet API before using this scanner with actual leaves.'
-  };
+async function analyzeLeaf(blob) {
+  // Convert the image into Base64.
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const dataURL = reader.result;
+      resolve(dataURL.split(",")[1]);
+    };
+
+    reader.onerror = () => {
+      reject(new Error("Could not read the image."));
+    };
+
+    reader.readAsDataURL(blob);
+  });
+
+  // Send image to our Netlify backend.
+  const response = await fetch(
+    "/.netlify/functions/identify-plant",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        image: base64,
+        mimeType: blob.type,
+        fileName: "leaf.jpg"
+      })
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || "Plant identification failed."
+    );
+  }
+
+  return data;
 }
+
 
 /* ============================================================================
    DOM ELEMENTS & APPLICATION STATE
@@ -141,54 +175,33 @@ async function handleImage(blob) {
 
     clearInterval(statusTimer);
 
-    // STEP 2: Reject non-plant images.
+    if (validation.status !== "ready") {
 
-    if (validation.status === "not_plant") {
       clearInterval(statusTimer);
       reset();
 
       showValidationModal(
-        "This doesn't appear to be a plant or leaf image. Please upload a picture of a plant.",
+        validation.message || "Please upload a valid image.",
         "Invalid Image"
       );
 
       return;
     }
 
-    // STEP 3: Handle uncertain images
-    if (validation.status === "uncertain") {
-      clearInterval(statusTimer);
-      reset();
 
-      showValidationModal(
-        "We couldn't identify the image clearly. Please try uploading a sharper photo of a leaf.",
-        "Image Not Clear"
-      );
-
-      return;
-    }
-
-
-    // STEP 4: Continue to plant analysis.
+    // STEP 3: Run actual AI analysis.
     setState('analyzing');
     cycleStatus();
 
-    const [result] = await Promise.all([
-      analyzeLeaf(blob),
-      new Promise(resolve => setTimeout(resolve, 3000))
-    ]);
+    const result = await analyzeLeaf(blob);
 
     clearInterval(statusTimer);
     showResult(result);
-
   } catch (err) {
     clearInterval(statusTimer);
 
-    console.error("Image validation error:", err);
-
-    toast(
-      "Image checking failed. Check your internet connection and try again."
-    );
+    console.error("Plant identification error:", err);
+    toast(err.message || "Plant identification failed. Please try again.");
 
     reset();
   }
@@ -215,39 +228,49 @@ function cycleStatus() {
 /* ============================================================================
    RESULTS & RESET
    ============================================================================ */
+
 function showResult(result) {
-  const isHealthy = !!result.healthy;
+  const firstResult = result.results?.[0];
 
-  $('result').dataset.ok = isHealthy;
-  $('verdict').textContent = result.label || (isHealthy ? 'Healthy leaf' : 'Issue detected');
-  $('tag').textContent = isHealthy ? 'Healthy' : 'Needs attention';
-  $('detail').textContent = result.details || '';
+  if (!firstResult || !firstResult.species) {
+    throw new Error("No plant identification was returned.");
+  }
 
-  setState('result');
+  const species = firstResult.species;
 
-  // Animate confidence bar & numerical counter
-  const targetConfidence = Math.max(0, Math.min(100, Number(result.confidence) || 0));
-  $('confBar').style.width = '0';
+  const scientificName =
+    species.scientificNameWithoutAuthor ||
+    species.scientificName ||
+    "Unknown species";
 
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      $('confBar').style.width = targetConfidence + '%';
-    });
-  });
+  const commonNames = species.commonNames || [];
 
-  const startTime = performance.now();
-  const duration = 1200;
+  const displayName =
+    commonNames.length > 0
+      ? commonNames[0]
+      : scientificName;
 
-  (function tick(now) {
-    const progress = Math.min(1, (now - startTime) / duration);
-    const easedValue = targetConfidence * (1 - Math.pow(1 - progress, 3));
-    $('confNum').textContent = easedValue.toFixed(1) + '%';
+  const confidence = Math.round(
+    (firstResult.score || 0) * 100
+  );
 
-    if (progress < 1) {
-      requestAnimationFrame(tick);
-    }
-  })(startTime);
+  $("result").dataset.ok = "true";
+
+  $("verdict").textContent = displayName;
+
+  $("tag").textContent = "Plant identified";
+
+  $("detail").textContent =
+    `Scientific name: ${scientificName}. ` +
+    `Identification confidence: ${confidence}%.`;
+
+  $("confNum").textContent = `${confidence}%`;
+
+  $("confBar").style.width = `${confidence}%`;
+
+  setState("result");
 }
+
 
 function reset() {
   stopCamera();

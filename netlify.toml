@@ -1,0 +1,5 @@
+[build]
+  publish = "leafCare-ui-2"
+
+[functions]
+  directory = "netlify/functions"

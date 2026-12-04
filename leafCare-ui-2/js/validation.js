@@ -1,105 +1,75 @@
 
 /* =========================================================
-   LEAFCARE — PLANT IMAGE VALIDATION
-   Uses TensorFlow.js + MobileNet.
-   This is a preliminary image filter, not a leaf detector.
+   LEAFCARE — IMAGE FILE VALIDATION
+   Checks whether an image can be processed.
+   Actual plant identification is handled by Pl@ntNet.
    ========================================================= */
 
-let plantModel = null;
-
-// Load MobileNet only once.
-async function loadPlantModel() {
-  if (plantModel) return plantModel;
-
-  if (!window.tf || !window.mobilenet) {
-    throw new Error("Image recognition libraries failed to load.");
-  }
-
-  plantModel = await mobilenet.load({
-    version: 2,
-    alpha: 1.0
-  });
-
-  return plantModel;
-}
-
-// ImageNet labels that may indicate plants or plant material.
-const plantKeywords = [
-  "leaf", "leaves", "plant", "flower", "tree",
-  "daisy", "rose", "sunflower", "tulip", "orchid",
-  "dandelion", "fern", "cactus", "succulent",
-  "vine", "mushroom", "moss", "corn", "maize",
-  "broccoli", "cabbage", "cauliflower", "cucumber",
-  "artichoke", "acorn", "pine", "strawberry",
-  "banana", "orange", "lemon", "pineapple",
-  "fig", "jackfruit", "potted plant"
-];
-
-function isPlantPrediction(label) {
-  const text = label.toLowerCase();
-
-  return plantKeywords.some(keyword =>
-    text.includes(keyword)
-  );
-}
-
-// Main validation function.
 async function validatePlantImage(blob) {
 
-  const model = await loadPlantModel();
-
-  // Convert uploaded/captured image into an image element.
-  const imageURL = URL.createObjectURL(blob);
-  const image = new Image();
-
-  try {
-    image.src = imageURL;
-    await image.decode();
-
-    // Get the top 5 predictions.
-    const predictions = await model.classify(image, 5);
-
-    if (!predictions || predictions.length === 0) {
-      return { status: "uncertain" };
+    // Check whether a file was provided
+    if (!blob || !(blob instanceof Blob)) {
+        return {
+            status: "invalid",
+            message: "Please select an image first."
+        };
     }
 
-    console.log("Image predictions:", predictions);
+    // Only accept formats supported by our backend
+    const supportedTypes = ["image/jpeg", "image/png"];
 
-    // Check whether any prediction looks plant-related.
-    const plantMatch = predictions.find(prediction =>
-      isPlantPrediction(prediction.className) &&
-      prediction.probability >= 0.12
-    );
-
-    if (plantMatch) {
-      return {
-        status: "plant",
-        label: plantMatch.className,
-        confidence: plantMatch.probability
-      };
+    if (!supportedTypes.includes(blob.type)) {
+        return {
+            status: "invalid",
+            message: "Please upload a JPG or PNG image."
+        };
     }
 
-    // If the model is confident about a non-plant class,
-    // reject the image.
-    const bestPrediction = predictions[0];
-
-    if (
-      bestPrediction.probability >= 0.45 &&
-      !isPlantPrediction(bestPrediction.className)
-    ) {
-      return {
-        status: "not_plant",
-        label: bestPrediction.className
-      };
+    // Check image size (maximum 10 MB)
+    if (blob.size > 10 * 1024 * 1024) {
+        return {
+            status: "invalid",
+            message: "Image is too large. Please choose an image under 10 MB."
+        };
     }
 
-    // Avoid making a decision when the result is unclear.
-    return {
-      status: "uncertain",
-      label: bestPrediction.className
-    };
+    // Check whether the image can actually be opened
+    const imageURL = URL.createObjectURL(blob);
 
-  } finally {
-    URL.revokeObjectURL(imageURL);
-  }
+    try {
+        const image = new Image();
+
+        await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(
+                new Error("The image could not be opened.")
+            );
+
+            image.src = imageURL;
+        });
+
+        // Reject extremely small images
+        if (image.naturalWidth < 100 || image.naturalHeight < 100) {
+            return {
+                status: "invalid",
+                message: "Image resolution is too low. Please upload a clearer image."
+            };
+        }
+
+        // Image is usable. Plant identification happens next.
+        return {
+            status: "ready",
+            width: image.naturalWidth,
+            height: image.naturalHeight
+        };
+
+    } catch (error) {
+        return {
+            status: "invalid",
+            message: "We couldn't open this image. Please try another one."
+        };
+
+    } finally {
+        URL.revokeObjectURL(imageURL);
+    }
 }
