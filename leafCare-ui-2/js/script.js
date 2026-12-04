@@ -198,7 +198,14 @@ function showDiseaseResult(result, healthResult) {
   detail.replaceChildren();
   confidence.replaceChildren();
 
-  if (matches.length === 0) {
+  const topScore = Number(matches[0]?.score);
+
+  const weakDiseaseMatch =
+    matches.length > 0 &&
+    Number.isFinite(topScore) &&
+    topScore < 0.40;
+
+  if (matches.length === 0 || weakDiseaseMatch) {
     const message = document.createElement("div");
     message.className = "healthy-result-content";
 
@@ -218,8 +225,9 @@ function showDiseaseResult(result, healthResult) {
       status.className = "disease-status healthy";
 
       heading.textContent = "No supported disease detected";
-      description.textContent =
-        "The healthy-leaf model indicates that this leaf looks healthy. No supported disease match was found either. This is an AI-based screening result, not a guarantee that the plant is disease-free.";
+      description.textContent = weakDiseaseMatch
+        ? "The healthy-leaf model indicates that this leaf looks healthy. Pl@ntNet returned only weak disease matches, which are not reliable enough to identify a specific disease."
+        : "The healthy-leaf model indicates that this leaf looks healthy. No supported disease match was found either.";
 
     } else if (healthResult.healthyScore <= 0.40) {
       status.textContent = "Possible leaf damage";
