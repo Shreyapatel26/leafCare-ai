@@ -98,47 +98,138 @@ function showDiseaseResult(result) {
   const detail = $("diseaseDetail");
   const confidence = $("diseaseConfidence");
 
-  section.hidden = false;
-
   const matches = Array.isArray(result.results)
     ? result.results
     : [];
 
-  // No supported disease match was returned.
-  if (matches.length === 0) {
-    status.textContent = "No disease match found";
+  section.hidden = false;
+  detail.replaceChildren();
+  confidence.replaceChildren();
 
-    detail.textContent =
-      "The AI could not identify a supported disease or pest in this image.";
+  if (matches.length === 0) {
+    status.textContent = "Healthy-looking";
+    status.className = "disease-status healthy";
+
+    const message = document.createElement("div");
+    message.className = "healthy-result-content";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "No supported disease detected";
+
+    const description = document.createElement("p");
+    description.textContent =
+      "No supported disease match was found in this image. Your leaf appears healthy based on this check, but this does not guarantee it is disease-free.";
+
+    message.append(heading, description);
+    detail.appendChild(message);
 
     confidence.textContent = "";
-
     return;
   }
 
-  // Show the strongest disease match first.
-  const topMatch = matches[0];
+  const topScore = Number(matches[0].score);
+  const validScore = Number.isFinite(topScore);
+  const percentage = validScore
+    ? Math.max(0, Math.min(100, topScore * 100))
+    : null;
 
-  status.textContent = "Possible issue detected";
-
-  const possibleMatches = matches
-    .slice(0, 3)
-    .map((item, index) => {
-      const name =
-        item.description || item.name || "Unknown condition";
-
-      return `${index + 1}. ${name}`;
-    });
-
-  detail.textContent = possibleMatches.join("\n");
-
-  if (typeof topMatch.score === "number") {
-    confidence.textContent =
-      "Top match score: " +
-      (topMatch.score * 100).toFixed(1) +
-      "%";
+  // Set the result status.
+  if (validScore && percentage < 40) {
+    status.textContent = "Weak match";
+    status.className = "disease-status weak";
   } else {
-    confidence.textContent = "";
+    status.textContent = "Possible issue detected";
+    status.className = "disease-status possible";
+  }
+
+  // Add a short introduction.
+  const intro = document.createElement("p");
+  intro.className = "disease-intro";
+  intro.textContent =
+    "Here are the possible diseases or pests identified by the AI:";
+  detail.appendChild(intro);
+
+  // Create a separate card for each result.
+  const list = document.createElement("div");
+  list.className = "disease-cards";
+
+  matches.slice(0, 3).forEach((match, index) => {
+    const rawName = String(
+      match.description || match.name || "Unknown disease"
+    ).trim();
+
+    // Pl@ntNet returns scientific name - common name.
+    const parts = rawName.split(/\s+-\s+/);
+
+    const scientificName =
+      parts.length > 1 ? parts[0].trim() : "";
+
+    const commonName =
+      parts.length > 1
+        ? parts.slice(1).join(" - ").trim()
+        : rawName;
+
+    const card = document.createElement("article");
+    card.className = `disease-card disease-card-${index + 1}`;
+
+    const number = document.createElement("span");
+    number.className = "disease-number";
+    number.textContent = String(index + 1);
+
+    const content = document.createElement("div");
+    content.className = "disease-card-content";
+
+    const name = document.createElement("strong");
+    name.className = "disease-common";
+    name.textContent = commonName;
+
+    content.appendChild(name);
+
+    if (scientificName) {
+      const scientific = document.createElement("span");
+      scientific.className = "disease-scientific";
+      scientific.textContent = scientificName;
+      content.appendChild(scientific);
+    }
+
+    card.append(number, content);
+    list.appendChild(card);
+  });
+
+  detail.appendChild(list);
+
+  // Display the top match score visually.
+  if (validScore) {
+    const scoreRow = document.createElement("div");
+    scoreRow.className = "disease-score-row";
+
+    const scoreLabel = document.createElement("span");
+    scoreLabel.textContent = "Top AI match score";
+
+    const scoreValue = document.createElement("strong");
+    scoreValue.className =
+      percentage < 40 ? "score-weak" : "score-value";
+    scoreValue.textContent = `${percentage.toFixed(1)}%`;
+
+    scoreRow.append(scoreLabel, scoreValue);
+    confidence.appendChild(scoreRow);
+
+    const track = document.createElement("div");
+    track.className = "disease-score-track";
+
+    const fill = document.createElement("div");
+    fill.className = "disease-score-fill";
+    fill.style.width = `${percentage}%`;
+
+    track.appendChild(fill);
+    confidence.appendChild(track);
+
+    const explanation = document.createElement("small");
+    explanation.className = "disease-score-note";
+    explanation.textContent =
+      "This is a model match score, not the probability that your plant has the disease.";
+
+    confidence.appendChild(explanation);
   }
 }
 

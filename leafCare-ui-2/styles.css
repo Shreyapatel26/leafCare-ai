@@ -953,3 +953,247 @@ body[data-state="result"] .p-result {
   color: var(--muted);
   margin: 14px 0 0;
 }
+/* =========================================
+   LEAFCARE — COLOURFUL DISEASE RESULTS
+   ========================================= */
+
+.health-result {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(35, 90, 55, 0.07);
+}
+
+.health-result-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.health-result-top h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.disease-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.2px;
+}
+
+.disease-status.weak {
+  background: #fff0d9;
+  color: #995600;
+}
+
+.disease-status.possible {
+  background: #e0f5e6;
+  color: #176638;
+}
+
+.disease-status.neutral {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.disease-intro {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Disease cards */
+
+.disease-cards {
+  display: grid;
+  gap: 11px;
+  margin: 14px 0 20px;
+}
+
+.disease-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 15px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  transition: transform 0.2s ease;
+}
+
+.disease-card:hover {
+  transform: translateY(-2px);
+}
+
+.disease-card-1 {
+  background: rgba(54, 160, 94, 0.09);
+  border-left: 4px solid #36a05e;
+}
+
+.disease-card-2 {
+  background: rgba(50, 139, 190, 0.09);
+  border-left: 4px solid #328bbe;
+}
+
+.disease-card-3 {
+  background: rgba(155, 105, 190, 0.09);
+  border-left: 4px solid #9b69be;
+}
+
+.disease-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.disease-card-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.disease-common {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.disease-scientific {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* AI match score */
+
+#diseaseConfidence {
+  margin: 18px 0 0;
+}
+
+.disease-score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 9px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.disease-score-row strong {
+  font-size: 17px;
+  font-weight: 850;
+}
+
+.score-weak {
+  color: #d18419;
+}
+
+.score-value {
+  color: var(--green);
+}
+
+.disease-score-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface-2);
+}
+
+.disease-score-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e7b44c, #e58a39);
+  transition: width 0.5s ease;
+}
+
+.disease-score-note {
+  display: block;
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Existing disclaimer */
+
+.health-note {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Mobile layout */
+
+@media (max-width: 480px) {
+  .health-result {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .health-result-top h3 {
+    font-size: 17px;
+  }
+
+  .disease-card {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .disease-common {
+    font-size: 14px;
+  }
+}
+.disease-status.healthy {
+  background: #dff5e5;
+  color: #176638;
+}
+
+.healthy-result-content {
+  padding: 18px;
+  border-radius: 15px;
+  background: rgba(54, 160, 94, 0.10);
+  border: 1px solid rgba(54, 160, 94, 0.25);
+}
+
+.healthy-result-content strong {
+  display: block;
+  color: var(--green);
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.healthy-result-content p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
