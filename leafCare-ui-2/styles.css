@@ -890,3 +890,11 @@ body[data-state="result"] .p-result {
         transform: translateY(0) scale(1);
     }
 }
+
+/* Plant identification score explanation */
+.confidence-explanation {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-top: 12px;
+}
