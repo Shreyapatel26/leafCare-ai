@@ -64,16 +64,18 @@ exports.handler = async (event) => {
         const responseText = await response.text();
 
         if (!response.ok) {
+            console.error("PlantNet disease HTTP status:", response.status);
             console.error("PlantNet disease response:", responseText);
 
             return {
-                statusCode: 502,
+                statusCode: response.status,
                 headers: {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-                    error: "Plant disease identification failed.",
-                    plantNetStatus: response.status
+                    error: `Pl@ntNet returned HTTP ${response.status}.`,
+                    plantNetStatus: response.status,
+                    plantNetResponse: responseText
                 })
             };
         }
