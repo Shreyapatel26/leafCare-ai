@@ -40,7 +40,7 @@ exports.handler = async (event) => {
         const formData = new FormData();
 
         formData.append(
-            "image",
+            "images",
             imageBlob,
             fileName || "leaf.jpg"
         );
