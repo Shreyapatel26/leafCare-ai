@@ -4,6 +4,98 @@
    Output: { healthy: boolean, label: string, confidence: number (0-100), details: string }
    ============================================================================ */
 
+// ============================================================
+// HEALTHY vs DISEASED LEAF MODEL — runs inside the browser
+// ============================================================
+
+let plantHealthModel = null;
+let plantHealthModelPromise = null;
+
+// Load the model once and reuse it for future scans.
+async function loadPlantHealthModel() {
+  if (!window.tf) {
+    throw new Error("TensorFlow.js has not loaded.");
+  }
+
+  if (plantHealthModel) {
+    return plantHealthModel;
+  }
+
+  if (!plantHealthModelPromise) {
+    plantHealthModelPromise = tf.loadGraphModel(
+      "models/plant-health/model.json"
+    ).catch(error => {
+      plantHealthModelPromise = null;
+      throw error;
+    });
+  }
+
+  plantHealthModel = await plantHealthModelPromise;
+  return plantHealthModel;
+}
+
+// Predict whether the leaf looks healthy.
+async function analyzeLeafHealth(blob) {
+  const model = await loadPlantHealthModel();
+
+  // Decode the uploaded or captured image.
+  const image = new Image();
+  const imageURL = URL.createObjectURL(blob);
+
+  try {
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(
+        new Error("Could not prepare the leaf image for health analysis.")
+      );
+      image.src = imageURL;
+    });
+
+    // Resize to the model's required 96 × 96 pixels.
+    const canvas = document.createElement("canvas");
+    canvas.width = 96;
+    canvas.height = 96;
+
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0, 96, 96);
+
+    // Convert RGB pixel values from 0–255 to -1–1.
+    const input = tf.browser
+      .fromPixels(canvas)
+      .toFloat()
+      .div(127.5)
+      .sub(1)
+      .expandDims(0);
+
+    let output;
+
+    try {
+      output = model.predict(input);
+
+      const values = await output.data();
+      const healthyScore = Number(values[0]);
+
+      if (!Number.isFinite(healthyScore)) {
+        throw new Error("The health model returned an invalid result.");
+      }
+
+      return {
+        healthyScore: Math.max(0, Math.min(1, healthyScore))
+      };
+
+    } finally {
+      input.dispose();
+
+      if (output) {
+        output.dispose();
+      }
+    }
+
+  } finally {
+    URL.revokeObjectURL(imageURL);
+  }
+}
+
 async function analyzeLeaf(blob) {
   // Convert the image into Base64.
   const base64 = await new Promise((resolve, reject) => {
@@ -92,7 +184,7 @@ async function analyzeDisease(blob) {
 }
 
 // Display the disease identification result.
-function showDiseaseResult(result) {
+function showDiseaseResult(result, healthResult) {
   const section = $("diseaseResult");
   const status = $("diseaseStatus");
   const detail = $("diseaseDetail");
@@ -107,23 +199,55 @@ function showDiseaseResult(result) {
   confidence.replaceChildren();
 
   if (matches.length === 0) {
-    status.textContent = "Healthy-looking";
-    status.className = "disease-status healthy";
-
     const message = document.createElement("div");
     message.className = "healthy-result-content";
 
     const heading = document.createElement("strong");
-    heading.textContent = "No supported disease detected";
-
     const description = document.createElement("p");
-    description.textContent =
-      "No supported disease match was found in this image. Your leaf appears healthy based on this check, but this does not guarantee it is disease-free.";
+
+    if (!healthResult) {
+      status.textContent = "Inconclusive";
+      status.className = "disease-status neutral";
+
+      heading.textContent = "Health assessment unavailable";
+      description.textContent =
+        "No supported disease match was found, but the healthy-leaf model could not complete its assessment. This does not confirm that the leaf is healthy.";
+
+    } else if (healthResult.healthyScore >= 0.60) {
+      status.textContent = "Healthy-looking";
+      status.className = "disease-status healthy";
+
+      heading.textContent = "No supported disease detected";
+      description.textContent =
+        "The healthy-leaf model indicates that this leaf looks healthy. No supported disease match was found either. This is an AI-based screening result, not a guarantee that the plant is disease-free.";
+
+    } else if (healthResult.healthyScore <= 0.40) {
+      status.textContent = "Possible leaf damage";
+      status.className = "disease-status weak";
+
+      heading.textContent = "Possible issue detected";
+      description.textContent =
+        "The healthy-leaf model detected patterns associated with diseased leaves, but the disease identification service did not identify a supported disease. The cause remains unknown.";
+
+    } else {
+      status.textContent = "Inconclusive";
+      status.className = "disease-status neutral";
+
+      heading.textContent = "Could not determine leaf health";
+      description.textContent =
+        "The model's result was not clear enough to classify this leaf as healthy-looking or possibly diseased. Try a clearer, closer photograph.";
+    }
 
     message.append(heading, description);
     detail.appendChild(message);
 
-    confidence.textContent = "";
+    if (healthResult) {
+      confidence.textContent =
+        `Healthy model score: ${(healthResult.healthyScore * 100).toFixed(1)}%`;
+    } else {
+      confidence.textContent = "";
+    }
+
     return;
   }
 
@@ -401,7 +525,20 @@ async function handleImage(blob) {
     clearInterval(statusTimer);
     showResult(result);
 
-    // STEP 3: Check for possible plant diseases.
+    // STEP 3: Check whether the leaf looks healthy or diseased.
+    setState('analyzing');
+    cycleStatus();
+
+    let healthResult = null;
+
+    try {
+      healthResult = await analyzeLeafHealth(blob);
+      console.log("Healthy-leaf model result:", healthResult);
+    } catch (error) {
+      console.error("Healthy-leaf model error:", error);
+    }
+
+    // STEP 4: Identify possible plant diseases.
     setState('analyzing');
     cycleStatus();
 
@@ -409,7 +546,7 @@ async function handleImage(blob) {
       const diseaseResult = await analyzeDisease(blob);
 
       clearInterval(statusTimer);
-      showDiseaseResult(diseaseResult);
+      showDiseaseResult(diseaseResult, healthResult);
 
     } catch (error) {
       clearInterval(statusTimer);
