@@ -1,8 +1,7 @@
 /* ============================================================================
-   AI HOOK — Replace this function with your live backend API call.
-   Input : image Blob (JPEG/PNG from camera or gallery)
-   Output: { healthy: boolean, label: string, confidence: number (0-100), details: string }
+   AI HOOK — Plant species, health, and disease analysis functions.
    ============================================================================ */
+let lastIdentifiedSpecies = "";
 
 // ============================================================
 // HEALTHY vs DISEASED LEAF MODEL — runs inside the browser
@@ -51,7 +50,7 @@ async function analyzeLeafHealth(blob) {
       image.src = imageURL;
     });
 
-    // Resize to the model's required 96 × 96 pixels.
+    // Resize to the model's required 96 x 96 pixels.
     const canvas = document.createElement("canvas");
     canvas.width = 96;
     canvas.height = 96;
@@ -59,7 +58,7 @@ async function analyzeLeafHealth(blob) {
     const context = canvas.getContext("2d");
     context.drawImage(image, 0, 0, 96, 96);
 
-    // Convert RGB pixel values from 0–255 to -1–1.
+    // Convert RGB pixel values from 0-255 to -1-1.
     const input = tf.browser
       .fromPixels(canvas)
       .toFloat()
@@ -82,7 +81,6 @@ async function analyzeLeafHealth(blob) {
       return {
         healthyScore: Math.max(0, Math.min(1, healthyScore))
       };
-
     } finally {
       input.dispose();
 
@@ -90,7 +88,6 @@ async function analyzeLeafHealth(blob) {
         output.dispose();
       }
     }
-
   } finally {
     URL.revokeObjectURL(imageURL);
   }
@@ -183,8 +180,8 @@ async function analyzeDisease(blob) {
   return data;
 }
 
-// Display the disease identification result.
-function showDiseaseResult(result, healthResult) {
+// Display the disease identification result with severity-aware status and messaging.
+function showDiseaseResult(result) {
   const section = $("diseaseResult");
   const status = $("diseaseStatus");
   const detail = $("diseaseDetail");
@@ -195,93 +192,84 @@ function showDiseaseResult(result, healthResult) {
     : [];
 
   section.hidden = false;
+  section.dataset.severity = "none";
   detail.replaceChildren();
   confidence.replaceChildren();
 
-  const topScore = Number(matches[0]?.score);
+  const topScore = matches.length > 0 ? Number(matches[0].score) : NaN;
+  const validScore = matches.length > 0 && Number.isFinite(topScore);
+  const percentage = validScore
+    ? Math.max(0, Math.min(100, topScore * 100))
+    : null;
+  const topMatchLabel =
+    matches.length > 0
+      ? String(matches[0].description || matches[0].name || "")
+      : "";
 
-  const weakDiseaseMatch =
-    matches.length > 0 &&
-    Number.isFinite(topScore) &&
-    topScore < 0.40;
+  const healthCheck =
+    typeof evaluateLeafHealth === "function"
+      ? evaluateLeafHealth(preview, percentage, topMatchLabel, lastIdentifiedSpecies)
+      : {
+          isHealthy: matches.length === 0 || (validScore && percentage < 30),
+          severity: matches.length === 0 ? "none" : "mild",
+          pixelStats: null
+        };
 
-  if (matches.length === 0 || weakDiseaseMatch) {
+  if (matches.length === 0 || healthCheck.isHealthy) {
+    status.textContent = "Healthy leaf";
+    status.className = "disease-status healthy";
+    section.dataset.severity = "healthy";
+
     const message = document.createElement("div");
     message.className = "healthy-result-content";
 
     const heading = document.createElement("strong");
+    heading.textContent = "This leaf looks healthy!";
+
     const description = document.createElement("p");
-
-    if (!healthResult) {
-      status.textContent = "Inconclusive";
-      status.className = "disease-status neutral";
-
-      heading.textContent = "Health assessment unavailable";
-      description.textContent =
-        "No supported disease match was found, but the healthy-leaf model could not complete its assessment. This does not confirm that the leaf is healthy.";
-
-    } else if (healthResult.healthyScore >= 0.60) {
-      status.textContent = "Healthy-looking";
-      status.className = "disease-status healthy";
-
-      heading.textContent = "No supported disease detected";
-      description.textContent = weakDiseaseMatch
-        ? "The healthy-leaf model indicates that this leaf looks healthy. Pl@ntNet returned only weak disease matches, which are not reliable enough to identify a specific disease."
-        : "The healthy-leaf model indicates that this leaf looks healthy. No supported disease match was found either.";
-
-    } else if (healthResult.healthyScore <= 0.40) {
-      status.textContent = "Possible leaf damage";
-      status.className = "disease-status weak";
-
-      heading.textContent = "Possible issue detected";
-      description.textContent =
-        "The healthy-leaf model detected patterns associated with diseased leaves, but the disease identification service did not identify a supported disease. The cause remains unknown.";
-
-    } else {
-      status.textContent = "Inconclusive";
-      status.className = "disease-status neutral";
-
-      heading.textContent = "Could not determine leaf health";
-      description.textContent =
-        "The model's result was not clear enough to classify this leaf as healthy-looking or possibly diseased. Try a clearer, closer photograph.";
-    }
+    description.textContent =
+      "No significant spotting or strong disease signs were found. Your leaf looks healthy.";
 
     message.append(heading, description);
     detail.appendChild(message);
 
-    if (healthResult) {
-      confidence.textContent =
-        `Healthy model score: ${(healthResult.healthyScore * 100).toFixed(1)}%`;
+    if (healthCheck.pixelStats && healthCheck.pixelStats.hasEnoughData) {
+      const spotPct = Math.round(healthCheck.pixelStats.spotRatio * 100);
+      const summary = document.createElement("small");
+      summary.className = "disease-score-note";
+      summary.textContent = `Spot check: ~${spotPct}% lesion/spot signal.`;
+      confidence.appendChild(summary);
     } else {
       confidence.textContent = "";
     }
-
     return;
   }
 
-  const topScore = Number(matches[0].score);
-  const validScore = Number.isFinite(topScore);
-  const percentage = validScore
-    ? Math.max(0, Math.min(100, topScore * 100))
-    : null;
+  const severity = healthCheck.severity || "mild";
+  section.dataset.severity = severity;
+  let introText =
+    "Early or mild signs were detected. Check the possible matches below:";
 
-  // Set the result status.
-  if (validScore && percentage < 40) {
-    status.textContent = "Weak match";
-    status.className = "disease-status weak";
-  } else {
-    status.textContent = "Possible issue detected";
+  if (severity === "severe") {
+    status.textContent = "Severe damage / disease likely";
     status.className = "disease-status possible";
+    introText =
+      "Heavy spotting or strong disease indicators were detected. Prompt care or removal of affected leaves is recommended:";
+  } else if (severity === "moderate") {
+    status.textContent = "Moderate issue detected";
+    status.className = "disease-status possible";
+    introText =
+      "Noticeable spots or disease indicators were found. Review these possible causes:";
+  } else {
+    status.textContent = "Mild / possible issue";
+    status.className = "disease-status weak";
   }
 
-  // Add a short introduction.
   const intro = document.createElement("p");
   intro.className = "disease-intro";
-  intro.textContent =
-    "Here are the possible diseases or pests identified by the AI:";
+  intro.textContent = introText;
   detail.appendChild(intro);
 
-  // Create a separate card for each result.
   const list = document.createElement("div");
   list.className = "disease-cards";
 
@@ -290,7 +278,6 @@ function showDiseaseResult(result, healthResult) {
       match.description || match.name || "Unknown disease"
     ).trim();
 
-    // Pl@ntNet returns scientific name - common name.
     const parts = rawName.split(/\s+-\s+/);
 
     const scientificName =
@@ -330,7 +317,6 @@ function showDiseaseResult(result, healthResult) {
 
   detail.appendChild(list);
 
-  // Display the top match score visually.
   if (validScore) {
     const scoreRow = document.createElement("div");
     scoreRow.className = "disease-score-row";
@@ -340,7 +326,7 @@ function showDiseaseResult(result, healthResult) {
 
     const scoreValue = document.createElement("strong");
     scoreValue.className =
-      percentage < 40 ? "score-weak" : "score-value";
+      severity === "mild" ? "score-weak" : "score-value";
     scoreValue.textContent = `${percentage.toFixed(1)}%`;
 
     scoreRow.append(scoreLabel, scoreValue);
@@ -365,12 +351,12 @@ function showDiseaseResult(result, healthResult) {
   }
 }
 
-
 // Display an error without incorrectly declaring the plant healthy.
 function showDiseaseUnavailable(errorMessage) {
   const section = $("diseaseResult");
 
   section.hidden = false;
+  section.dataset.severity = "none";
 
   $("diseaseStatus").textContent = "Health check unavailable";
 
@@ -487,8 +473,6 @@ function capturePhoto() {
 /* ============================================================================
    IMAGE ANALYSIS FLOW
    ============================================================================ */
-
-
 async function handleImage(blob) {
   if (!blob) return;
 
@@ -505,14 +489,12 @@ async function handleImage(blob) {
   cycleStatus();
 
   try {
-
     // STEP 1: Check whether the image looks like a plant.
     const validation = await validatePlantImage(blob);
 
     clearInterval(statusTimer);
 
     if (validation.status !== "ready") {
-
       clearInterval(statusTimer);
       reset();
 
@@ -533,20 +515,18 @@ async function handleImage(blob) {
     clearInterval(statusTimer);
     showResult(result);
 
-    // STEP 3: Check whether the leaf looks healthy or diseased.
+    // STEP 3: Optional browser model check (non-blocking if unavailable).
     setState('analyzing');
     cycleStatus();
 
-    let healthResult = null;
-
     try {
-      healthResult = await analyzeLeafHealth(blob);
+      const healthResult = await analyzeLeafHealth(blob);
       console.log("Healthy-leaf model result:", healthResult);
     } catch (error) {
-      console.error("Healthy-leaf model error:", error);
+      console.warn("Healthy-leaf model skipped:", error.message || error);
     }
 
-    // STEP 4: Identify possible plant diseases.
+    // STEP 4: Identify possible plant diseases and run local anomaly + severity check.
     setState('analyzing');
     cycleStatus();
 
@@ -554,8 +534,7 @@ async function handleImage(blob) {
       const diseaseResult = await analyzeDisease(blob);
 
       clearInterval(statusTimer);
-      showDiseaseResult(diseaseResult, healthResult);
-
+      showDiseaseResult(diseaseResult);
     } catch (error) {
       clearInterval(statusTimer);
 
@@ -568,18 +547,26 @@ async function handleImage(blob) {
 
     // Keep the plant identification result visible.
     setState('result');
-
   } catch (err) {
     clearInterval(statusTimer);
 
     console.error("Plant identification error:", err);
-    toast(err.message || "Plant identification failed. Please try again.");
 
     reset();
+
+    if (
+      err.message === "PlantNet could not identify this plant." ||
+      err.message === "No plant identification was returned."
+    ) {
+      showValidationModal(
+        "This doesn't appear to be a plant or leaf. Please upload a clear picture of a plant leaf.",
+        "Invalid Image"
+      );
+    } else {
+      toast(err.message || "Plant identification failed. Please try again.");
+    }
   }
 }
-
-
 
 function cycleStatus() {
   const messages = [
@@ -623,6 +610,8 @@ function showResult(result) {
       ? commonNames[0]
       : scientificName;
 
+  lastIdentifiedSpecies = `${displayName} ${scientificName}`.trim();
+
   const confidence = Math.round(
     (firstResult.score || 0) * 100
   );
@@ -644,8 +633,9 @@ function showResult(result) {
   setState("result");
 }
 
-// This prevents an old disease result from remaining visible when someone starts another scan
+// This prevents an old disease result from remaining visible when someone starts another scan.
 function reset() {
+  lastIdentifiedSpecies = "";
   stopCamera();
   fileInput.value = '';
   $('confBar').style.width = '0';
@@ -687,7 +677,6 @@ fileInput.onchange = event => {
 $('captureBtn').onclick = capturePhoto;
 $('cancelBtn').onclick = reset;
 $('againBtn').onclick = reset;
-
 
 // ===== IMAGE VALIDATION MODAL =====
 

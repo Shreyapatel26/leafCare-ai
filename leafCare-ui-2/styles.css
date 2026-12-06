@@ -1197,3 +1197,56 @@ body[data-state="result"] .p-result {
   line-height: 1.6;
   margin: 0;
 }
+
+/* Severity-based interface states for #diseaseResult */
+#diseaseResult[data-severity="healthy"] {
+  border-color: #2e7d32;
+  background: rgba(46, 125, 50, 0.08);
+}
+
+#diseaseResult[data-severity="healthy"] .disease-status.healthy {
+  background: #1b5e20;
+  color: #e8f5e9;
+}
+
+#diseaseResult[data-severity="mild"] {
+  border-color: #d9a01b;
+  background: rgba(217, 160, 27, 0.1);
+}
+
+#diseaseResult[data-severity="mild"] .disease-status.weak {
+  background: #8a6400;
+  color: #fff8e1;
+}
+
+#diseaseResult[data-severity="moderate"] {
+  border-color: #eb7717;
+  background: rgba(239, 108, 0, 0.12);
+}
+
+#diseaseResult[data-severity="moderate"] .disease-status.possible {
+  background: #b24500;
+  color: #fff3e0;
+}
+
+#diseaseResult[data-severity="severe"] {
+  border-color: #c62828;
+  background: rgba(198, 40, 40, 0.14);
+}
+
+#diseaseResult[data-severity="severe"] .disease-status.possible {
+  background: #8e0000;
+  color: #ffebee;
+}
+
+#diseaseResult[data-severity="severe"] .disease-score-fill {
+  background: #d32f2f;
+}
+
+#diseaseResult[data-severity="moderate"] .disease-score-fill {
+  background: #ef6c00;
+}
+
+#diseaseResult[data-severity="mild"] .disease-score-fill {
+  background: #d9a01b;
+}

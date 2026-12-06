@@ -36,9 +36,6 @@
             </div>
 
             <div class="header-right">
-                <div class="pill">
-                    <i class="dot"></i> Preview version · AI connection pending
-                </div>
                 <button class="theme-btn" id="themeBtn" aria-label="Toggle dark mode">
                     <!-- Moon Icon (Visible in Light Mode) -->
                     <svg class="moon" viewBox="0 0 24 24">
@@ -232,11 +229,6 @@
                         </p>
 
                     </section>
-
-                    <div class="preview-note">
-                        Preview only: the live plant-identification service has not been connected yet. No real
-                        identification or diagnosis is being made.
-                    </div>
                     <button class="btn primary wide" id="againBtn">Scan another leaf</button>
                 </div>
 
@@ -285,6 +277,9 @@
     
     <!-- LeafCare validation -->
     <script src="js/validation.js"></script>
+
+    <!-- Custom leaf health analyzer -->
+    <script src="js/health-check.js"></script>
 
     <!-- Main application logic -->
     <script src="js/script.js"></script>
