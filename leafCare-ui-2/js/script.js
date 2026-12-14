@@ -164,7 +164,8 @@ async function analyzeDisease(blob) {
       body: JSON.stringify({
         image: base64Image,
         mimeType: blob.type || "image/jpeg",
-        fileName: blob.name || "leaf.jpg"
+        fileName: blob.name || "leaf.jpg",
+        species: lastIdentifiedSpecies
       })
     }
   );
@@ -180,14 +181,14 @@ async function analyzeDisease(blob) {
   return data;
 }
 
-// Display the disease identification result with severity-aware status and messaging.
+// Display the disease identification result with general status and severity.
 function showDiseaseResult(result) {
   const section = $("diseaseResult");
   const status = $("diseaseStatus");
   const detail = $("diseaseDetail");
   const confidence = $("diseaseConfidence");
 
-  const matches = Array.isArray(result.results)
+  const matches = Array.isArray(result?.results)
     ? result.results
     : [];
 
@@ -207,11 +208,15 @@ function showDiseaseResult(result) {
       : "";
 
   const healthCheck =
-    typeof evaluateLeafHealth === "function"
-      ? evaluateLeafHealth(preview, percentage, topMatchLabel, lastIdentifiedSpecies)
-      : {
+    result?.assessment
+      ? result.assessment
+      : typeof evaluateLeafHealth === "function"
+        ? evaluateLeafHealth(preview, percentage, topMatchLabel, lastIdentifiedSpecies)
+        : {
           isHealthy: matches.length === 0 || (validScore && percentage < 30),
           severity: matches.length === 0 ? "none" : "mild",
+          severityPercent: matches.length === 0 ? 0 : 20,
+          issueSummary: "Possible leaf issue",
           pixelStats: null
         };
 
@@ -228,42 +233,44 @@ function showDiseaseResult(result) {
 
     const description = document.createElement("p");
     description.textContent =
-      "No significant spotting or strong disease signs were found. Your leaf looks healthy.";
+      "Overall leaf appearance looks healthy with no major issues detected.";
 
     message.append(heading, description);
     detail.appendChild(message);
-
-    if (healthCheck.pixelStats && healthCheck.pixelStats.hasEnoughData) {
-      const spotPct = Math.round(healthCheck.pixelStats.spotRatio * 100);
-      const summary = document.createElement("small");
-      summary.className = "disease-score-note";
-      summary.textContent = `Spot check: ~${spotPct}% lesion/spot signal.`;
-      confidence.appendChild(summary);
-    } else {
-      confidence.textContent = "";
-    }
+    confidence.textContent = "";
     return;
   }
 
   const severity = healthCheck.severity || "mild";
+  const severityPercent =
+    typeof healthCheck.severityPercent === "number"
+      ? healthCheck.severityPercent
+      : severity === "severe"
+        ? 75
+        : severity === "moderate"
+          ? 45
+          : 20;
+
   section.dataset.severity = severity;
-  let introText =
-    "Early or mild signs were detected. Check the possible matches below:";
+  let introText = "Possible early or mild issue detected:";
 
   if (severity === "severe") {
-    status.textContent = "Severe damage / disease likely";
+    status.textContent = "High issue / stress detected";
     status.className = "disease-status possible";
-    introText =
-      "Heavy spotting or strong disease indicators were detected. Prompt care or removal of affected leaves is recommended:";
+    introText = "Strong stress or damage signs were detected. Possible matches:";
   } else if (severity === "moderate") {
     status.textContent = "Moderate issue detected";
     status.className = "disease-status possible";
-    introText =
-      "Noticeable spots or disease indicators were found. Review these possible causes:";
+    introText = "Noticeable issue signs were detected. Possible matches:";
   } else {
     status.textContent = "Mild / possible issue";
     status.className = "disease-status weak";
   }
+
+  const severityNote = document.createElement("p");
+  severityNote.className = "disease-severity-line";
+  severityNote.textContent = `${healthCheck.issueSummary || "Possible issue"} — Estimated severity: ${severityPercent}%`;
+  detail.appendChild(severityNote);
 
   const intro = document.createElement("p");
   intro.className = "disease-intro";
@@ -275,7 +282,7 @@ function showDiseaseResult(result) {
 
   matches.slice(0, 3).forEach((match, index) => {
     const rawName = String(
-      match.description || match.name || "Unknown disease"
+      match.description || match.name || "Possible condition"
     ).trim();
 
     const parts = rawName.split(/\s+-\s+/);
@@ -322,7 +329,7 @@ function showDiseaseResult(result) {
     scoreRow.className = "disease-score-row";
 
     const scoreLabel = document.createElement("span");
-    scoreLabel.textContent = "Top AI match score";
+    scoreLabel.textContent = "Match confidence";
 
     const scoreValue = document.createElement("strong");
     scoreValue.className =
@@ -345,7 +352,7 @@ function showDiseaseResult(result) {
     const explanation = document.createElement("small");
     explanation.className = "disease-score-note";
     explanation.textContent =
-      "This is a model match score, not the probability that your plant has the disease.";
+      "Preliminary automated assessment based on image analysis.";
 
     confidence.appendChild(explanation);
   }
@@ -470,6 +477,37 @@ function capturePhoto() {
   canvas.toBlob(blob => handleImage(blob), 'image/jpeg', 0.92);
 }
 
+// Shrinks big phone photos so they fit Netlify's 6MB request limit.
+async function resizeImageForUpload(blob, maxSide = 1280, quality = 0.85) {
+  try {
+    const tempURL = URL.createObjectURL(blob);
+    const img = new Image();
+
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = tempURL;
+    });
+
+    URL.revokeObjectURL(tempURL);
+
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * scale);
+    const h = Math.round(img.naturalHeight * scale);
+
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    c.getContext("2d").drawImage(img, 0, 0, w, h);
+
+    const resized = await new Promise(resolve => c.toBlob(resolve, "image/jpeg", quality));
+    return resized || blob;
+  } catch (e) {
+    console.warn("Resize skipped:", e);
+    return blob;
+  }
+}
+
 /* ============================================================================
    IMAGE ANALYSIS FLOW
    ============================================================================ */
@@ -506,6 +544,9 @@ async function handleImage(blob) {
       return;
     }
 
+    // Shrink the photo before uploading it.
+    blob = await resizeImageForUpload(blob);
+
     // STEP 2: Identify the plant species.
     setState('analyzing');
     cycleStatus();
@@ -526,7 +567,7 @@ async function handleImage(blob) {
       console.warn("Healthy-leaf model skipped:", error.message || error);
     }
 
-    // STEP 4: Identify possible plant diseases and run local anomaly + severity check.
+    // STEP 4: Identify possible plant diseases and run local health check.
     setState('analyzing');
     cycleStatus();
 
@@ -572,7 +613,7 @@ function cycleStatus() {
   const messages = [
     'Analyzing leaf',
     'Reading texture and colour',
-    'Looking for spots and damage',
+    'Checking leaf condition',
     'Almost there'
   ];
 
